@@ -56,7 +56,7 @@ python -m campaign_analyzer data/sample_campaigns.csv
 | **Overview** | KPI cards, key findings, spend vs. revenue by channel, ROAS by campaign, weekly trend |
 | **Diagnosis & actions** | Each campaign's status plus diagnosed issues, with evidence and a suggested experiment |
 | **Budget scenario** | A slider for how much paused budget to move; shows the new spend per campaign and the estimated revenue change |
-| **Data & export** | Full metrics table; download as CSV or HTML report; save the run to history |
+| **Data & export** | Download the metrics CSV or HTML report with the selected budget scenario |
 | **History** | Past runs saved in SQLite (`data/history.db`), with ROAS over time |
 
 The sidebar sets the targets (break-even ROAS, target ROAS, low-CTR flag, minimum spend) and optional custom CPC and CPA benchmarks.
@@ -120,7 +120,9 @@ campaign_analyzer/
   report.py       HTML report with charts
   cli.py          command line; analyze() runs the whole pipeline
 data/sample_campaigns.csv   synthetic demo data
-tests/test_analyzer.py      29 automated tests
+tests/test_analyzer.py      29 original tests
+tests/test_dashboard.py     Dashboard interactions and weekly aggregation
+tests/browser_smoke.py      End-to-end browser checks
 reports/                    sample outputs
 PROJECT_PLAN.md, AGENTS.md, PROGRESS.md, PROCESS.md   planning and process docs
 ```
@@ -131,7 +133,7 @@ PROJECT_PLAN.md, AGENTS.md, PROGRESS.md, PROCESS.md   planning and process docs
 python -m pytest -q
 ```
 
-The 29 tests cover:
+The original 29 tests cover the following features.
 - **Metric math** checked against hand-calculated values
 - **Edge cases**: divide-by-zero (no clicks or no conversions) returns "—" instead of crashing
 - **Correct aggregation**: totals are recomputed, not averaged (this catches the most common spreadsheet error)
@@ -155,3 +157,13 @@ The 29 tests cover:
 
 - Qazi Habibullah
 - Numair Mecci
+
+## Dashboard verification and delivery
+
+Use Python 3.12. Run `python -m pip install -r requirements.txt` and `python -m streamlit run app.py` from the project directory. Select **Save run** above the tabs to store a summary. SQLite history is shared by everyone using the same server. Keep the app local for private data.
+
+The dashboard requires complete nonnegative numeric inputs. Weekly charts use dated rows only. The headline cards include all valid rows. The analyzer and CLI keep their original cleaning rules.
+
+Run `python -m pytest -q` from the repository. For browser checks, install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. With the app running on port 8501, run `python tests/browser_smoke.py`. Set PREVIEW_URL for a different local address.
+
+GitHub Actions tests pull requests to main and builds a ZIP containing the application and sample data. Successful pushes to main also deliver the ZIP through GitHub Releases. The archive excludes the SQLite database. Hosting is separate.
