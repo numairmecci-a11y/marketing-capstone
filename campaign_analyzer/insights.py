@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-import numpy as np
+import math
+
 import pandas as pd
 
 
@@ -37,7 +38,7 @@ def classify(row: pd.Series, th: Thresholds) -> Finding:
     if row["conversions"] == 0:
         reasons.append(f"Spent ${row['spend']:,.0f} with zero conversions.")
         status = "Pause"
-    elif np.isnan(roas) or roas < th.min_roas:
+    elif math.isnan(roas) or roas < th.min_roas:
         reasons.append(f"ROAS {roas:.2f}x is below break-even ({th.min_roas:.1f}x); losing ${-row['profit']:,.0f}.")
         status = "Pause"
     elif roas >= th.target_roas:
@@ -47,7 +48,7 @@ def classify(row: pd.Series, th: Thresholds) -> Finding:
         reasons.append(f"ROAS {roas:.2f}x is profitable but under the {th.target_roas:.1f}x target.")
         status = "Keep"
 
-    if not np.isnan(ctr) and ctr < th.low_ctr:
+    if not math.isnan(ctr) and ctr < th.low_ctr:
         reasons.append(f"Low CTR ({ctr:.2%}); test new ad creative or targeting.")
         if status == "Keep":
             status = "Fix"

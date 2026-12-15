@@ -7,13 +7,10 @@ import html
 import io
 from datetime import datetime
 
-import matplotlib
+import pandas as pd
+import seaborn.objects as so
 
-matplotlib.use("Agg")  # no display needed
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-
-from .insights import Finding  # noqa: E402
+from .insights import Finding
 
 STATUS_COLORS = {
     "Scale": "#1b7f3b",
@@ -23,61 +20,70 @@ STATUS_COLORS = {
     "Not enough data": "#6b7280",
 }
 
+# Charts use seaborn only (one of the course's approved libraries).
+THEME = {
+    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.facecolor": "white", "figure.facecolor": "white",
+    "axes.grid": True, "grid.color": "#e5e7eb", "axes.edgecolor": "#9ca3af",
+    "font.size": 10,
+}
+MONEY = so.Continuous().label(like="${x:,.0f}")
 
-def _fig_to_img(fig) -> str:
+
+def _plot_to_img(plot: so.Plot, alt: str) -> str:
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=110, bbox_inches="tight")
-    plt.close(fig)
+    plot.theme(THEME).save(buf, format="png", dpi=110, bbox_inches="tight")
     data = base64.b64encode(buf.getvalue()).decode("ascii")
-    return f'<img alt="chart" src="data:image/png;base64,{data}">'
+    return f'<img alt="{html.escape(alt)}" src="data:image/png;base64,{data}">'
 
 
 def chart_spend_vs_revenue(channels: pd.DataFrame) -> str:
-    fig, ax = plt.subplots(figsize=(7, 3.6))
-    x = range(len(channels))
-    w = 0.38
-    ax.bar([i - w / 2 for i in x], channels["spend"], w, label="Spend", color="#9ca3af")
-    ax.bar([i + w / 2 for i in x], channels["revenue"], w, label="Revenue", color="#2f6db5")
-    ax.set_xticks(list(x))
-    ax.set_xticklabels(channels["channel"])
-    ax.set_title("Spend vs. revenue by channel")
-    ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False)
-    return _fig_to_img(fig)
+    long = channels.melt(id_vars="channel", value_vars=["spend", "revenue"],
+                         var_name="metric", value_name="amount")
+    long["metric"] = long["metric"].str.title()
+    plot = (
+        so.Plot(long, x="channel", y="amount", color="metric")
+        .add(so.Bar(), so.Dodge())
+        .scale(y=MONEY, color=so.Nominal({"Spend": "#9ca3af", "Revenue": "#2f6db5"}))
+        .layout(size=(7, 3.6))
+        .label(title="Spend vs. revenue by channel", x="", y="", color="")
+    )
+    return _plot_to_img(plot, "Spend vs. revenue by channel")
 
 
 def chart_roas(campaigns: pd.DataFrame, findings: list[Finding], target: float, minimum: float) -> str:
     status = {f.campaign: f.status for f in findings}
-    data = campaigns.dropna(subset=["roas"]).sort_values("roas")
-    fig, ax = plt.subplots(figsize=(7, max(2.5, 0.38 * len(data) + 1)))
-    colors = [STATUS_COLORS.get(status.get(c), "#6b7280") for c in data["campaign"]]
-    ax.barh(data["campaign"], data["roas"], color=colors)
-    ax.axvline(minimum, color="#c0392b", linestyle="--", linewidth=1, label=f"Break-even {minimum:.1f}x")
-    ax.axvline(target, color="#1b7f3b", linestyle="--", linewidth=1, label=f"Target {target:.1f}x")
-    ax.set_title("ROAS by campaign (color = recommendation)")
-    ax.set_xlabel("Revenue per $1 spent")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, loc="lower right")
-    return _fig_to_img(fig)
+    data = campaigns.dropna(subset=["roas"]).sort_values("roas", ascending=False).copy()
+    data["recommendation"] = data["campaign"].map(status).fillna("Not enough data")
+    plot = (
+        so.Plot(data, x="roas", y="campaign", color="recommendation")
+        .add(so.Bar(), orient="y")
+        .scale(color=so.Nominal(STATUS_COLORS), x=so.Continuous().label(like="{x:.0f}x"))
+        .layout(size=(7, max(2.5, 0.38 * len(data) + 1)))
+        .label(title=f"ROAS by campaign (break-even {minimum:.1f}x, target {target:.1f}x)",
+               x="Revenue per $1 spent", y="", color="")
+    )
+    return _plot_to_img(plot, "ROAS by campaign")
 
 
 def chart_trend(df: pd.DataFrame) -> str | None:
     if "date" not in df.columns or df["date"].isna().all():
         return None
-    daily = df.dropna(subset=["date"]).groupby(df["date"].dt.to_period("W"))[["spend", "revenue"]].sum()
-    if len(daily) < 2:
+    dated = df.dropna(subset=["date"])
+    weekly = dated.groupby(dated["date"].dt.to_period("W"))[["spend", "revenue"]].sum()
+    if len(weekly) < 2:
         return None
-    fig, ax = plt.subplots(figsize=(7, 3.2))
-    idx = daily.index.to_timestamp()
-    ax.plot(idx, daily["spend"], marker="o", label="Spend", color="#9ca3af")
-    ax.plot(idx, daily["revenue"], marker="o", label="Revenue", color="#2f6db5")
-    ax.set_title("Weekly spend and revenue")
-    ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False)
-    fig.autofmt_xdate()
-    return _fig_to_img(fig)
+    weekly.index = weekly.index.to_timestamp()
+    long = weekly.rename(columns=str.title).reset_index().melt(
+        id_vars="date", var_name="metric", value_name="amount")
+    plot = (
+        so.Plot(long, x="date", y="amount", color="metric")
+        .add(so.Line(marker="o"))
+        .scale(y=MONEY, color=so.Nominal({"Spend": "#9ca3af", "Revenue": "#2f6db5"}))
+        .layout(size=(7, 3.2))
+        .label(title="Weekly spend and revenue", x="", y="", color="")
+    )
+    return _plot_to_img(plot, "Weekly spend and revenue")
 
 
 def _fmt(value, kind: str) -> str:

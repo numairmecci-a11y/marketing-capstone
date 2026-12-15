@@ -35,18 +35,29 @@ Small marketing teams run campaigns across many channels (Google Ads, Facebook, 
 
    Benchmarks are the **median campaign** in your own data, so one unusual channel can't skew every comparison. You can override them with your own targets.
 5. **Suggests a budget shift**: it moves half of each paused campaign's budget to the scale campaigns, weighted by ROAS. The total budget stays the same, and the report shows the estimated revenue gain.
-6. **Writes a self-contained HTML report** with KPI cards, key findings, an action list, charts (spend vs. revenue by channel, ROAS by campaign, weekly trend) and full tables. It can also export the metrics to CSV.
+6. **Writes a self-contained HTML report** (charts drawn with seaborn) with KPI cards, key findings, an action list, charts (spend vs. revenue by channel, ROAS by campaign, weekly trend) and full tables. It can also export the metrics to CSV.
+
+## Approved modules
+
+The course allows the **Python standard library, pandas and seaborn** without extra approval. The project is split so the required tool stays inside that list:
+
+| Part | Modules it imports | Install |
+|---|---|---|
+| **Core tool**: command line + HTML report (`campaign_analyzer/`), core tests | standard library, **pandas**, **seaborn** only | `requirements.txt` |
+| **Optional dashboard** (`app.py`, `dashboard.py`) | adds streamlit, plotly, numpy; tests use pytest and playwright | `requirements-dashboard.txt` (we have asked the instructor to approve these) |
+
+The core tests use the built-in `unittest`, and one test (`TestApprovedModulesOnly`) reads every file in `campaign_analyzer/` and fails if it imports anything outside the approved list. pip also installs numpy and matplotlib because pandas and seaborn need them, but our code never imports them.
 
 ## Quick start
 
 ```bash
+# Core tool (approved modules only): writes reports/report.html
 pip install -r requirements.txt
-
-# Web app: upload a CSV, use the sample data, or type campaigns in
-streamlit run app.py
-
-# Command line: writes reports/report.html
 python -m campaign_analyzer data/sample_campaigns.csv
+
+# Optional web app: upload a CSV, use the sample data, or type campaigns in
+pip install -r requirements-dashboard.txt
+streamlit run app.py
 ```
 
 ### Web app (CampaignDoctor)
@@ -120,7 +131,7 @@ campaign_analyzer/
   report.py       HTML report with charts
   cli.py          command line; analyze() runs the whole pipeline
 data/sample_campaigns.csv   synthetic demo data
-tests/test_analyzer.py      29 original tests
+tests/test_analyzer.py      core tests (stdlib unittest)
 tests/test_dashboard.py     Dashboard interactions and weekly aggregation
 tests/browser_smoke.py      End-to-end browser checks
 reports/                    sample outputs
@@ -130,10 +141,14 @@ PROJECT_PLAN.md, AGENTS.md, PROGRESS.md, PROCESS.md   planning and process docs
 ## Testing
 
 ```bash
+# Core tests: standard library unittest, approved modules only
+python -m unittest discover -s tests -p "test_analyzer.py" -v
+
+# Everything, including the dashboard (needs requirements-dashboard.txt)
 python -m pytest -q
 ```
 
-The original 29 tests cover the following features.
+The 25 core tests cover the following features.
 - **Metric math** checked against hand-calculated values
 - **Edge cases**: divide-by-zero (no clicks or no conversions) returns "—" instead of crashing
 - **Correct aggregation**: totals are recomputed, not averaged (this catches the most common spreadsheet error)
@@ -142,8 +157,10 @@ The original 29 tests cover the following features.
 - **Budget shift** keeps total spend constant
 - **Diagnostics**: each rule fires on the right data and stays quiet on a healthy campaign; median benchmarks resist outliers
 - **SQLite history**: save and load round trip
-- **Web app**: Streamlit's test harness runs `app.py` on the sample data with no errors
-- **End to end**: the CLI writes the HTML and CSV outputs and gives clear errors for bad input or invalid options
+- **Approved modules**: the core package imports only the standard library, pandas and seaborn
+- **End to end**: the CLI writes the HTML (with its 3 charts) and CSV outputs and gives clear errors for bad input or invalid options
+
+`tests/test_dashboard.py` (pytest) checks the dashboard: it loads `app.py` on the sample data, then exercises the controls, budget scenario, saved history and data sources.
 
 ## Limitations and next steps
 
@@ -160,10 +177,10 @@ The original 29 tests cover the following features.
 
 ## Dashboard verification and delivery
 
-Use Python 3.12. Run `python -m pip install -r requirements.txt` and `python -m streamlit run app.py` from the project directory. Select **Save run** above the tabs to store a summary. SQLite history is shared by everyone using the same server. Keep the app local for private data.
+Use Python 3.12. Run `python -m pip install -r requirements-dashboard.txt` and `python -m streamlit run app.py` from the project directory. Select **Save run** above the tabs to store a summary. SQLite history is shared by everyone using the same server. Keep the app local for private data.
 
 The dashboard requires complete nonnegative numeric inputs. Weekly charts use dated rows only. The headline cards include all valid rows. The analyzer and CLI keep their original cleaning rules.
 
 Run `python -m pytest -q` from the repository. For browser checks, install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. With the app running on port 8501, run `python tests/browser_smoke.py`. Set PREVIEW_URL for a different local address.
 
-GitHub Actions tests pull requests to main and builds a ZIP containing the application and sample data. Successful pushes to main also deliver the ZIP through GitHub Releases. The archive excludes the SQLite database. Hosting is separate.
+GitHub Actions first runs a **core** job that installs only `requirements.txt` and runs the unittest suite and the CLI, proving the core needs nothing beyond the approved modules. It then tests pull requests to main and builds a ZIP containing the application and sample data. Successful pushes to main also deliver the ZIP through GitHub Releases. The archive excludes the SQLite database. Hosting is separate.

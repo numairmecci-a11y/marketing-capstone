@@ -1,0 +1,6 @@
+# Optional Streamlit dashboard (extra modules, pending instructor approval).
+-r requirements.txt
+numpy>=1.26
+streamlit>=1.68,<2
+plotly>=6,<7
+pytest>=8

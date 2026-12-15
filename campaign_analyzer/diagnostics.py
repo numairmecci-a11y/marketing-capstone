@@ -13,7 +13,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import numpy as np
+import math
+
 import pandas as pd
 
 
@@ -36,7 +37,7 @@ class Benchmarks:
     def from_campaigns(cls, campaigns: pd.DataFrame, **overrides) -> "Benchmarks":
         values = {k: campaigns[k].median(skipna=True) for k in ("ctr", "cpc", "conv_rate", "cpa")}
         values.update({k: v for k, v in overrides.items() if v is not None})
-        return cls(**{k: (np.nan if v is None else float(v)) for k, v in values.items()})
+        return cls(**{k: (math.nan if v is None else float(v)) for k, v in values.items()})
 
 
 HIGH_COST = 1.5     # 50% worse than benchmark counts as "high"
@@ -45,7 +46,7 @@ MIN_CLICKS = 30     # too few clicks to judge conversion rate
 
 
 def _ok(x) -> bool:
-    return x is not None and not (isinstance(x, float) and np.isnan(x))
+    return x is not None and not (isinstance(x, float) and math.isnan(x))
 
 
 def diagnose(row: pd.Series, bm: Benchmarks) -> list[Diagnosis]:

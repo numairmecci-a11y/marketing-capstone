@@ -1,6 +1,3 @@
-numpy>=1.26
+# Core tool (command line + HTML report): only course-approved modules.
 pandas>=2.2,<4
-matplotlib>=3.8
-streamlit>=1.68,<2
-plotly>=6,<7
-pytest>=8
+seaborn>=0.13

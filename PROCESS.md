@@ -33,9 +33,11 @@ After the first version was pushed, we compared it with Numair's PROJECT_PLAN.md
 3. **Negative money formatting.** The report showed `$-1,972`; fixed to `-$1,972`.
 4. **Averaging trap.** Added a test proving channel ROAS is computed from totals (1.09x) rather than by averaging campaign ROAS (5.5x).
 5. **Skewed benchmarks.** The first diagnostic benchmarks used portfolio totals. Email's very cheap clicks ($0.04) pulled the CPC benchmark down to $0.37, so almost every campaign was flagged "high CPC". We switched to the median campaign and added a test that an outlier can't move the benchmark.
+6. **Modules outside the approved list.** The course allows only the standard library, pandas and seaborn without approval, but the AI had reached for NumPy, matplotlib and pytest in the core. We replaced NumPy with `math` and pandas, redrew the report charts with seaborn, and moved the core tests to the built-in `unittest`. A new test fails if the core ever imports anything else. The Streamlit dashboard stays as an optional extra with its own requirements file while we ask for approval.
 
 ## 5. Verification
-- 29 automated tests (`python -m pytest -q`), all passing, including a headless run of the Streamlit app.
+- 25 core tests with the built-in `unittest` (`python -m unittest discover -s tests -p "test_analyzer.py" -v`), all passing in a clean environment that has only pandas and seaborn installed.
+- 4 dashboard tests (`python -m pytest -q`, 29 tests total), all passing, including a headless run of the Streamlit app.
 - Metric values checked by hand for a simple example (e.g. $200 spend, 400 clicks → $0.50 CPC).
 - Ran the tool on the sample data and reviewed every section of the HTML report visually.
 
@@ -45,5 +47,5 @@ After the first version was pushed, we compared it with Numair's PROJECT_PLAN.md
 - Keeping humans in control of thresholds is important: the tool recommends, and the marketer decides.
 
 ## 7. Contributions
-- Qazi Habibullah: _fill in_
+- Qazi Habibullah: I built the Python analyzer behind CampaignDoctor using Claude as my coding agent. I designed the CSV loading and validation, the KPI calculations (CTR, CPC, CPM, CPA, ROAS, ROI), the Scale/Keep/Fix/Pause rules, the explainable diagnostics, the budget scenario, SQLite run history, the HTML report and the command-line tool, along with the sample data, the automated tests and the README. While testing, I caught and fixed problems the AI introduced, like unrealistic sample data, a benchmark skewed by cheap email clicks, and ratios that were averaged instead of recalculated from totals. I then aligned the analyzer with Numair's project plan so his dashboard could build on it.
 - Numair Mecci: I coordinated the project on GitHub and used Codex to build the Streamlit dashboard around Qazi's Python analyzer. I focused on making campaign decisions easy to compare, from weekly KPI trends and interactive Plotly charts to a filter for campaigns that need attention. I also used automated tests to check all five tabs and fixed a problem where downloading the CSV could interrupt the HTML report download.

@@ -9,3 +9,9 @@
 - Module mapping vs. the plan's proposal: `src/analytics.py` → `campaign_analyzer/loader.py` + `metrics.py`; `src/diagnostics.py` → `diagnostics.py`; `src/recommendations.py` → `insights.py`; `src/storage.py` → `storage.py`; `app.py` → `app.py`.
 - Next: both review the code, fill in Contributions in PROCESS.md, rehearse the demo (`streamlit run app.py`).
 - Known limitations: no margin input (true profit), diagnostics are benchmark-based hypotheses, budget scenario assumes constant ROAS.
+- 2026-12-15: Course rule: only the standard library, pandas and seaborn without approval. Made the core tool compliant:
+  - Removed NumPy from `campaign_analyzer/` (now `math` + pandas) and redrew the three report charts with seaborn instead of matplotlib.
+  - Converted `tests/test_analyzer.py` to the built-in `unittest` (25 tests) and added a test that fails if the core imports a non-approved module.
+  - Split requirements: `requirements.txt` (pandas, seaborn) for the core; `requirements-dashboard.txt` for the optional Streamlit dashboard (approval requested).
+  - CI: a new `core` job installs only `requirements.txt` and runs the unittest suite and the CLI before the dashboard checks.
+  - Verified: core passes in a clean venv with only pandas + seaborn; full suite 29 passed with the dashboard installed.

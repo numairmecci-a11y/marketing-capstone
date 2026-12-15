@@ -6,18 +6,22 @@ so a campaign with no clicks simply has no CPC instead of crashing the tool.
 
 from __future__ import annotations
 
-import numpy as np
+import math
+
 import pandas as pd
 
 
 def safe_divide(numerator, denominator):
-    num = np.asarray(numerator, dtype=float)
-    den = np.asarray(denominator, dtype=float)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        result = np.where(den == 0, np.nan, num / np.where(den == 0, 1, den))
-    if result.ndim == 0:
-        return float(result)
-    return result
+    """Divide, returning NaN (not an error) wherever the denominator is 0.
+
+    Works on single numbers or on pandas columns (uses only pandas + the standard library).
+    """
+    if not isinstance(numerator, pd.Series) and not isinstance(denominator, pd.Series):
+        den = float(denominator)
+        return math.nan if den == 0 else float(numerator) / den
+    num = pd.Series(numerator, dtype="float64")
+    den = pd.Series(denominator, dtype="float64")
+    return num / den.where(den != 0)
 
 
 def add_metrics(df: pd.DataFrame) -> pd.DataFrame:
