@@ -1,0 +1,53 @@
+"""Marketing performance metrics.
+
+All ratio metrics return NaN (not an error) when the denominator is zero,
+so a campaign with no clicks simply has no CPC instead of crashing the tool.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+
+def safe_divide(numerator, denominator):
+    num = np.asarray(numerator, dtype=float)
+    den = np.asarray(denominator, dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        result = np.where(den == 0, np.nan, num / np.where(den == 0, 1, den))
+    if result.ndim == 0:
+        return float(result)
+    return result
+
+
+def add_metrics(df: pd.DataFrame) -> pd.DataFrame:
+    """Add CTR, CPC, conversion rate, CPA, ROAS, ROI and profit columns."""
+    out = df.copy()
+    out["ctr"] = safe_divide(out["clicks"], out["impressions"])          # click-through rate
+    out["cpc"] = safe_divide(out["spend"], out["clicks"])                # cost per click
+    out["conv_rate"] = safe_divide(out["conversions"], out["clicks"])    # conversion rate
+    out["cpa"] = safe_divide(out["spend"], out["conversions"])           # cost per acquisition
+    out["roas"] = safe_divide(out["revenue"], out["spend"])              # return on ad spend
+    out["profit"] = out["revenue"] - out["spend"]
+    out["roi"] = safe_divide(out["profit"], out["spend"])                # return on investment
+    return out
+
+
+def summarize_by(df: pd.DataFrame, key: str) -> pd.DataFrame:
+    """Total the raw numbers per group, then recompute ratios.
+
+    Ratios must be recomputed from totals (not averaged), otherwise small
+    campaigns would distort the result.
+    """
+    totals = (
+        df.groupby(key, as_index=False)[
+            ["spend", "impressions", "clicks", "conversions", "revenue"]
+        ].sum()
+    )
+    return add_metrics(totals).sort_values("roas", ascending=False, na_position="last")
+
+
+def overall_totals(df: pd.DataFrame) -> dict:
+    t = df[["spend", "impressions", "clicks", "conversions", "revenue"]].sum()
+    row = add_metrics(pd.DataFrame([t])).iloc[0]
+    return {k: (None if pd.isna(v) else float(v)) for k, v in row.items()}

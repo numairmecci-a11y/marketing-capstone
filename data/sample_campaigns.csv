@@ -1,0 +1,81 @@
+date,campaign,channel,spend,impressions,clicks,conversions,revenue
+2026-10-05,Holiday Sale - Search,Google Ads,379.53,28314,1651,15,1284.15
+2026-10-12,Holiday Sale - Search,Google Ads,396.28,28644,1580,15,1258.08
+2026-10-19,Holiday Sale - Search,Google Ads,277.94,20317,1083,18,1414.88
+2026-10-26,Holiday Sale - Search,Google Ads,339.3,29355,1903,19,1581.63
+2026-11-02,Holiday Sale - Search,Google Ads,640.5,46114,2899,30,2368.57
+2026-11-09,Holiday Sale - Search,Google Ads,297.12,23337,1445,13,1123.03
+2026-11-16,Holiday Sale - Search,Google Ads,505.57,40518,2271,20,1550.26
+2026-11-23,Holiday Sale - Search,Google Ads,332.38,29197,1559,16,1383.27
+2026-10-05,Brand Keywords,Google Ads,431.27,28954,2750,43,2855.95
+2026-10-12,Brand Keywords,Google Ads,479.77,34528,3375,48,3217.49
+2026-10-19,Brand Keywords,Google Ads,642.07,40607,3338,66,4298.43
+2026-10-26,Brand Keywords,Google Ads,445.59,27428,2488,46,3267.03
+2026-11-02,Brand Keywords,Google Ads,600.19,40475,3709,56,3982.64
+2026-11-09,Brand Keywords,Google Ads,432.48,34042,3408,38,2747.33
+2026-11-16,Brand Keywords,Google Ads,274.27,20774,1869,31,2309.72
+2026-11-23,Brand Keywords,Google Ads,363.84,25098,2277,23,1597.67
+2026-10-05,Retargeting - Cart,Facebook,317.22,31197,565,21,1749.89
+2026-10-12,Retargeting - Cart,Facebook,349.05,37514,947,15,1336.28
+2026-10-19,Retargeting - Cart,Facebook,469.78,58201,1443,32,2752.37
+2026-10-26,Retargeting - Cart,Facebook,416.12,44276,1123,30,2511.5
+2026-11-02,Retargeting - Cart,Facebook,320.49,32746,643,18,1648.88
+2026-11-09,Retargeting - Cart,Facebook,355.1,33585,714,19,1732.69
+2026-11-16,Retargeting - Cart,Facebook,631.24,74146,1641,38,3540.52
+2026-11-23,Retargeting - Cart,Facebook,271.6,33794,826,19,1811.87
+2026-10-05,Lookalike Audience,Facebook,406.95,43846,442,10,684.34
+2026-10-12,Lookalike Audience,Facebook,276.94,28082,291,6,409.73
+2026-10-19,Lookalike Audience,Facebook,250.09,24880,250,5,339.41
+2026-10-26,Lookalike Audience,Facebook,599.73,68917,710,12,872.53
+2026-11-02,Lookalike Audience,Facebook,395.67,38988,533,12,893.88
+2026-11-09,Lookalike Audience,Facebook,443.53,43158,435,9,643.24
+2026-11-16,Lookalike Audience,Facebook,581.54,58052,563,17,1282.21
+2026-11-23,Lookalike Audience,Facebook,308.64,34737,337,7,575.24
+2026-10-05,Video Awareness,YouTube,595.33,105061,380,4,224.02
+2026-10-12,Video Awareness,YouTube,558.78,94040,418,4,226.71
+2026-10-19,Video Awareness,YouTube,574.6,109698,500,5,319.1
+2026-10-26,Video Awareness,YouTube,545.95,83532,336,4,217.39
+2026-11-02,Video Awareness,YouTube,261.17,40647,146,2,130.96
+2026-11-09,Video Awareness,YouTube,428.89,80853,386,4,233.5
+2026-11-16,Video Awareness,YouTube,338.18,51744,181,2,122.98
+2026-11-23,Video Awareness,YouTube,610.12,112071,444,5,317.98
+2026-10-05,Influencer Stories,Instagram,283.91,29758,484,11,750.77
+2026-10-12,Influencer Stories,Instagram,441.21,39865,622,13,895.84
+2026-10-19,Influencer Stories,Instagram,638.66,61870,832,26,1765.98
+2026-10-26,Influencer Stories,Instagram,318.0,28241,340,13,896.8
+2026-11-02,Influencer Stories,Instagram,308.47,33868,565,11,693.61
+2026-11-09,Influencer Stories,Instagram,469.46,41748,470,19,1271.97
+2026-11-16,Influencer Stories,Instagram,460.63,52055,709,18,1246.32
+2026-11-23,Influencer Stories,Instagram,334.42,30952,397,9,595.11
+2026-10-05,Newsletter Promo,Email,75.56,49149,1466,14,747.48
+2026-10-12,Newsletter Promo,Email,87.49,59785,2430,13,774.73
+2026-10-19,Newsletter Promo,Email,90.1,60640,2142,10,543.41
+2026-10-26,Newsletter Promo,Email,70.99,40283,1578,9,492.38
+2026-11-02,Newsletter Promo,Email,103.51,70175,2285,16,889.76
+2026-11-09,Newsletter Promo,Email,107.06,62939,2255,14,735.65
+2026-11-16,Newsletter Promo,Email,106.34,71057,2548,19,1131.21
+2026-11-23,Newsletter Promo,Email,86.59,59675,2093,13,742.56
+2026-10-05,Display Network,Google Ads,430.94,108810,323,7,363.95
+2026-10-12,Display Network,Google Ads,600.61,170070,461,7,381.03
+2026-10-19,Display Network,Google Ads,586.0,130552,332,7,320.08
+2026-10-26,Display Network,Google Ads,346.26,75479,241,5,269.85
+2026-11-02,Display Network,Google Ads,311.78,82998,264,3,161.48
+2026-11-09,Display Network,Google Ads,637.02,145857,516,7,349.11
+2026-11-16,Display Network,Google Ads,645.95,177593,460,7,351.09
+2026-11-23,Display Network,Google Ads,385.65,87612,243,5,225.97
+2026-10-05,B2B Lead Gen,LinkedIn,471.62,15439,74,2,512.39
+2026-10-12,B2B Lead Gen,LinkedIn,454.9,13181,94,3,820.75
+2026-10-19,B2B Lead Gen,LinkedIn,291.91,9045,44,2,477.04
+2026-10-26,B2B Lead Gen,LinkedIn,301.82,9826,68,2,475.86
+2026-11-02,B2B Lead Gen,LinkedIn,309.75,11623,71,2,458.95
+2026-11-09,B2B Lead Gen,LinkedIn,273.01,9614,55,1,271.92
+2026-11-16,B2B Lead Gen,LinkedIn,503.78,18312,91,3,684.99
+2026-11-23,B2B Lead Gen,LinkedIn,595.11,19561,109,3,814.0
+2026-10-05,TikTok Test,TikTok,53.39,6778,75,0,0.0
+2026-10-12,TikTok Test,TikTok,45.47,5835,52,0,0.0
+2026-10-19,TikTok Test,TikTok,55.6,7478,90,0,0.0
+2026-10-26,TikTok Test,TikTok,65.0,8388,86,0,0.0
+2026-11-02,TikTok Test,TikTok,52.52,6411,77,0,0.0
+2026-11-09,TikTok Test,TikTok,49.47,7013,90,0,0.0
+2026-11-16,TikTok Test,TikTok,80.95,11328,124,0,0.0
+2026-11-23,TikTok Test,TikTok,59.65,8538,100,0,0.0
