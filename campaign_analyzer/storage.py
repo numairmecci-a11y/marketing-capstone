@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -24,7 +25,11 @@ CREATE TABLE IF NOT EXISTS runs (
 def _connect(db_path: str | Path) -> sqlite3.Connection:
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(db_path)
-    con.execute(SCHEMA)
+    try:
+        con.execute(SCHEMA)
+    except Exception:
+        con.close()
+        raise
     return con
 
 
@@ -33,7 +38,7 @@ def save_run(result: dict, source: str, db_path: str | Path = DEFAULT_DB) -> int
     counts: dict[str, int] = {}
     for f in result["findings"]:
         counts[f.status] = counts.get(f.status, 0) + 1
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con, con:
         cur = con.execute(
             "INSERT INTO runs (run_at, source, spend, revenue, roas, cpa, ctr, campaigns, statuses) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
