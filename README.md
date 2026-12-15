@@ -1,6 +1,6 @@
-# Campaign Performance Analyzer
+# CampaignDoctor: Campaign Performance Analyzer
 
-A Python command-line tool that turns a marketing team's ad campaign export into clear decisions: **which campaigns to scale, keep, fix or pause, and where to move the budget.**
+A Python tool, with a **Streamlit web app** and a **command-line interface**, that turns a marketing team's ad campaign export into clear decisions: **which campaigns to scale, keep, fix or pause, and where to move the budget.**
 
 ## The problem
 
@@ -14,7 +14,7 @@ Small marketing teams run campaigns across many channels (Google Ads, Facebook, 
 
 1. **Loads and cleans** a CSV export. It handles `$1,200` and `1,000` formatting, mixed-case headers, blank or negative values, and missing columns, and explains any problem in plain English.
 2. **Calculates metrics** per campaign, per channel and overall:
-   CTR, CPC, conversion rate, CPA, ROAS, ROI and profit. Ratios are recomputed from totals, not averaged.
+   CTR, CPC, CPM, conversion rate, CPA, ROAS, ROI and profit. Ratios are recomputed from totals, not averaged, and undefined ratios (e.g. CPA with 0 conversions) show as missing, not 0.
 3. **Classifies every campaign** using adjustable rules:
    | Status | Rule (defaults) |
    |---|---|
@@ -23,16 +23,43 @@ Small marketing teams run campaigns across many channels (Google Ads, Facebook, 
    | **Fix** | Would be "Keep" but CTR < 1% (weak ad creative or targeting) |
    | **Pause** | ROAS < 1.0x, or money spent with zero conversions |
    | **Not enough data** | Less than $100 spent |
-4. **Suggests a budget shift**: it moves half of each paused campaign's budget to the scale campaigns, weighted by ROAS. The total budget stays the same, and the report shows the estimated revenue gain.
-5. **Writes a self-contained HTML report** with KPI cards, key findings, an action list, charts (spend vs. revenue by channel, ROAS by campaign, weekly trend) and full tables. It can also export the metrics to CSV.
+4. **Diagnoses likely causes** with explainable rules. Each one is a *hypothesis* with evidence and an experiment to try:
+   | Diagnosis | Rule | Suggested experiment |
+   |---|---|---|
+   | Low click-through rate | CTR < ½ benchmark | Test new creative and messaging; check audience fit |
+   | High cost per click | CPC > 1.5× benchmark | Review targeting and bids; use negative keywords |
+   | People click but don't convert | CTR ≥ benchmark but conversion rate < ½ benchmark (30+ clicks) | Check landing page, offer and tracking |
+   | No conversions recorded | 30+ clicks, 0 conversions | Verify the tracking pixel, then the landing page |
+   | High cost per acquisition | CPA > 1.5× benchmark | Find whether CPC or conversion rate is the weak step |
+   | Revenue below ad spend | ROAS < 1 | Check attribution and margins; reduce spend while testing |
+
+   Benchmarks are the **median campaign** in your own data, so one unusual channel can't skew every comparison. You can override them with your own targets.
+5. **Suggests a budget shift**: it moves half of each paused campaign's budget to the scale campaigns, weighted by ROAS. The total budget stays the same, and the report shows the estimated revenue gain.
+6. **Writes a self-contained HTML report** with KPI cards, key findings, an action list, charts (spend vs. revenue by channel, ROAS by campaign, weekly trend) and full tables. It can also export the metrics to CSV.
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
+
+# Web app: upload a CSV, use the sample data, or type campaigns in
+streamlit run app.py
+
+# Command line: writes reports/report.html
 python -m campaign_analyzer data/sample_campaigns.csv
-# open reports/report.html in a browser
 ```
+
+### Web app (CampaignDoctor)
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | KPI cards, key findings, spend vs. revenue by channel, ROAS by campaign, weekly trend |
+| **Diagnosis & actions** | Each campaign's status plus diagnosed issues, with evidence and a suggested experiment |
+| **Budget scenario** | A slider for how much paused budget to move; shows the new spend per campaign and the estimated revenue change |
+| **Data & export** | Full metrics table; download as CSV or HTML report; save the run to history |
+| **History** | Past runs saved in SQLite (`data/history.db`), with ROAS over time |
+
+The sidebar sets the targets (break-even ROAS, target ROAS, low-CTR flag, minimum spend) and optional custom CPC and CPA benchmarks.
 
 Options:
 
@@ -52,6 +79,7 @@ python -m campaign_analyzer my_export.csv \
 | `--low-ctr` | CTR below this is flagged | 0.01 |
 | `--min-spend` | Spend needed before judging a campaign | 100 |
 | `--shift` | Share of a paused campaign's budget to move (0–1) | 0.5 |
+| `--save-history` | Save a summary of the run to `data/history.db` | off |
 
 ### Input format
 
@@ -82,15 +110,19 @@ See `reports/sample_report.html` for the full report.
 ## Project structure
 
 ```
+app.py                    Streamlit web app (CampaignDoctor)
 campaign_analyzer/
-  loader.py     load + validate + clean the CSV
-  metrics.py    CTR, CPC, CPA, ROAS, ROI; safe division; group totals
-  insights.py   business rules, findings, budget reallocation
-  report.py     HTML report and charts (matplotlib, embedded as images)
-  cli.py        command-line interface; analyze() runs the whole pipeline
-data/sample_campaigns.csv
-tests/test_analyzer.py   20 automated tests
-reports/                 generated reports
+  loader.py       load + validate + clean the CSV            (ingestion)
+  metrics.py      CTR, CPC, CPM, CPA, ROAS, ROI; group totals (analytics)
+  insights.py     Scale/Keep/Fix/Pause rules, budget scenario (recommendations)
+  diagnostics.py  explainable diagnostic rules + benchmarks   (diagnostics)
+  storage.py      SQLite run history                         (storage)
+  report.py       HTML report with charts
+  cli.py          command line; analyze() runs the whole pipeline
+data/sample_campaigns.csv   synthetic demo data
+tests/test_analyzer.py      29 automated tests
+reports/                    sample outputs
+PROJECT_PLAN.md, AGENTS.md, PROGRESS.md, PROCESS.md   planning and process docs
 ```
 
 ## Testing
@@ -99,21 +131,25 @@ reports/                 generated reports
 python -m pytest -q
 ```
 
-The 20 tests cover:
+The 29 tests cover:
 - **Metric math** checked against hand-calculated values
 - **Edge cases**: divide-by-zero (no clicks or no conversions) returns "—" instead of crashing
 - **Correct aggregation**: totals are recomputed, not averaged (this catches the most common spreadsheet error)
 - **Data cleaning**: currency symbols, commas, header case, negative and non-numeric values, empty or missing files
 - **Each business rule** (Scale / Keep / Fix / Pause / Not enough data)
 - **Budget shift** keeps total spend constant
+- **Diagnostics**: each rule fires on the right data and stays quiet on a healthy campaign; median benchmarks resist outliers
+- **SQLite history**: save and load round trip
+- **Web app**: Streamlit's test harness runs `app.py` on the sample data with no errors
 - **End to end**: the CLI writes the HTML and CSV outputs and gives clear errors for bad input or invalid options
 
 ## Limitations and next steps
 
 - The budget projection assumes ROAS stays the same as spend changes. In practice returns shrink as spend grows, so the report labels the estimate as an upper bound.
-- ROI counts ad spend only, not product cost or margin. A `--margin` option would give true profit.
+- "Profit" and ROI count **ad spend only**, not product cost or margin. ROAS above 1.0x does not guarantee real business profit, and the report says so.
+- Diagnoses are hypotheses based on benchmarks from your own data, not proven causes.
 - Attribution is taken from the platform export as-is. Different platforms count conversions differently.
-- Ideas for later: pull data directly from ad platform APIs, compare against the previous period, and email the report on a schedule.
+- Ideas for later: a gross-margin input for true profit, pull data directly from ad platform APIs, compare against the previous period, and email the report on a schedule.
 
 ## Team
 

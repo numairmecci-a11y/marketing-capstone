@@ -11,15 +11,25 @@ import argparse
 import sys
 from pathlib import Path
 
+from .diagnostics import Benchmarks, diagnose_all
 from .insights import Thresholds, classify_all, headline_insights, reallocate_budget
-from .loader import DataValidationError, load_csv
+import pandas as pd
+
+from .loader import DataValidationError, load_csv, validate
 from .metrics import add_metrics, overall_totals, summarize_by
 from .report import build_html
 
 
-def analyze(path: str, thresholds: Thresholds, shift_share: float = 0.5) -> dict:
-    """Run the full analysis and return every intermediate result."""
-    df, warnings = load_csv(path)
+def analyze(source, thresholds: Thresholds, shift_share: float = 0.5,
+            benchmark_overrides: dict | None = None) -> dict:
+    """Run the full analysis and return every intermediate result.
+
+    `source` is a CSV path or an already-loaded pandas DataFrame (used by the web app).
+    """
+    if isinstance(source, pd.DataFrame):
+        df, warnings = validate(source)
+    else:
+        df, warnings = load_csv(source)
     df = add_metrics(df)
     campaigns = summarize_by(df, "campaign")
     # keep each campaign's channel (first one seen) for display
@@ -30,8 +40,11 @@ def analyze(path: str, thresholds: Thresholds, shift_share: float = 0.5) -> dict
     findings = classify_all(campaigns, thresholds)
     plan = reallocate_budget(campaigns, findings, shift_share)
     headlines = headline_insights(campaigns, channels, totals, findings)
+    benchmarks = Benchmarks.from_campaigns(campaigns, **(benchmark_overrides or {}))
+    diagnoses = diagnose_all(campaigns, benchmarks)
     return dict(df=df, warnings=warnings, campaigns=campaigns, channels=channels,
-                totals=totals, findings=findings, plan=plan, headlines=headlines)
+                totals=totals, findings=findings, plan=plan, headlines=headlines,
+                benchmarks=benchmarks, diagnoses=diagnoses)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -46,6 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--target-roas", type=float, default=3.0, help="Target ROAS for scaling (default 3.0)")
     p.add_argument("--low-ctr", type=float, default=0.01, help="CTR below this is flagged (default 0.01 = 1%%)")
     p.add_argument("--min-spend", type=float, default=100.0, help="Minimum spend before judging a campaign (default 100)")
+    p.add_argument("--save-history", action="store_true", help="Save a summary of this run to data/history.db")
     p.add_argument("--shift", type=float, default=0.5, help="Share of a paused campaign's budget to move (0-1, default 0.5)")
     return p
 
@@ -84,6 +98,12 @@ def main(argv: list[str] | None = None) -> int:
     print()
     for f in r["findings"]:
         print(f"  [{f.status:^15}] {f.campaign}: {' '.join(f.reasons)}")
+        for d in r["diagnoses"].get(f.campaign, []):
+            print(f"  {'':17}  - {d.issue}: {d.evidence}")
+    if args.save_history:
+        from .storage import save_run
+        run_id = save_run(r, Path(args.csv).name)
+        print(f"\nSaved run #{run_id} to data/history.db")
     print(f"\nReport saved to {out}")
     if args.csv_out:
         print(f"Metrics saved to {args.csv_out}")

@@ -20,14 +20,22 @@ We asked the agent to propose a design and agreed on a simple pipeline:
 | Budget shift | Move money from losers to winners | Kept total budget constant; added a warning that the projection is an upper bound |
 | Report | HTML with charts | Embedded charts so the report is a single file you can email |
 
+## 3b. Aligning with our project plan
+After the first version was pushed, we compared it with Numair's PROJECT_PLAN.md ("CampaignDoctor"). The plan called for a Streamlit app, CPM, explainable diagnostics with suggested experiments, SQLite history, and care not to treat ROAS as profit. We kept the tested core and added:
+- `app.py` (Streamlit) on top of the same `analyze()` pipeline, so the CLI and web app always agree
+- `diagnostics.py`: rule-based hypotheses with evidence and an experiment for each
+- `storage.py`: SQLite run history
+- Clearer wording that "profit" means revenue minus ad spend only
+
 ## 4. Problems found during testing and fixed
 1. **Unrealistic sample data.** The first generated dataset produced 15x+ ROAS, which no real campaign would show. We regenerated it around realistic ROAS targets (0.5x–8x).
 2. **Brand names mangled.** Automatic title-casing turned "TikTok" into "Tiktok". Changed so only all-lowercase names are title-cased, and added a test.
 3. **Negative money formatting.** The report showed `$-1,972`; fixed to `-$1,972`.
 4. **Averaging trap.** Added a test proving channel ROAS is computed from totals (1.09x) rather than by averaging campaign ROAS (5.5x).
+5. **Skewed benchmarks.** The first diagnostic benchmarks used portfolio totals. Email's very cheap clicks ($0.04) pulled the CPC benchmark down to $0.37, so almost every campaign was flagged "high CPC". We switched to the median campaign and added a test that an outlier can't move the benchmark.
 
 ## 5. Verification
-- 20 automated tests (`python -m pytest -q`), all passing.
+- 29 automated tests (`python -m pytest -q`), all passing, including a headless run of the Streamlit app.
 - Metric values checked by hand for a simple example (e.g. $200 spend, 400 clicks → $0.50 CPC).
 - Ran the tool on the sample data and reviewed every section of the HTML report visually.
 

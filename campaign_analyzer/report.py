@@ -97,7 +97,7 @@ def _fmt(value, kind: str) -> str:
 COLUMNS = [
     ("spend", "Spend", "money"), ("revenue", "Revenue", "money"), ("profit", "Profit", "money"),
     ("clicks", "Clicks", "int"), ("conversions", "Conv.", "int"), ("ctr", "CTR", "pct"),
-    ("cpc", "CPC", "money"), ("cpa", "CPA", "money"), ("roas", "ROAS", "x"), ("roi", "ROI", "pct"),
+    ("cpc", "CPC", "money"), ("cpm", "CPM", "money"), ("cpa", "CPA", "money"), ("roas", "ROAS", "x"), ("roi", "ROI", "pct"),
 ]
 
 
@@ -118,13 +118,23 @@ def _table(df: pd.DataFrame, label_col: str, extra: dict | None = None) -> str:
 
 def build_html(*, source: str, df: pd.DataFrame, campaigns: pd.DataFrame, channels: pd.DataFrame,
                totals: dict, findings: list[Finding], plan: pd.DataFrame, headlines: list[str],
-               warnings: list[str], thresholds) -> str:
+               warnings: list[str], thresholds, diagnoses: dict | None = None, **_ignored) -> str:
     status = {f.campaign: f.status for f in findings}
     order = {"Pause": 0, "Fix": 1, "Scale": 2, "Keep": 3, "Not enough data": 4}
 
+    diagnoses = diagnoses or {}
+
+    def _diag_html(name: str) -> str:
+        items = diagnoses.get(name, [])
+        if not items:
+            return ""
+        return '<ul class="diag">' + "".join(
+            f"<li><b>{html.escape(d.issue)}</b>: {html.escape(d.evidence)} "
+            f"<i>Try: {html.escape(d.experiment)}</i></li>" for d in items) + "</ul>"
+
     actions = "".join(
         f'<li><span class="pill" style="background:{STATUS_COLORS[f.status]}">{f.status}</span> '
-        f"<b>{html.escape(f.campaign)}</b>: {html.escape(' '.join(f.reasons))}</li>"
+        f"<b>{html.escape(f.campaign)}</b>: {html.escape(' '.join(f.reasons))}{_diag_html(f.campaign)}</li>"
         for f in sorted(findings, key=lambda f: order.get(f.status, 9))
     )
 
@@ -173,7 +183,7 @@ table {{ border-collapse: collapse; width: 100%; font-size: .85rem; margin: .5re
 th, td {{ padding: .4rem .5rem; border-bottom: 1px solid #e5e7eb; text-align: right; }}
 th:first-child, td:first-child {{ text-align: left; }} th {{ background: #f9fafb; }}
 .pill {{ color: white; border-radius: 999px; padding: .1rem .55rem; font-size: .75rem; white-space: nowrap; }}
-ul.actions li {{ margin: .45rem 0; }} img {{ max-width: 100%; }}
+ul.actions li {{ margin: .45rem 0; }} ul.diag {{ font-size: .85rem; color: #4b5563; margin: .2rem 0 .6rem; }} img {{ max-width: 100%; }}
 .warn {{ background: #fff7ed; border-left: 4px solid #f59e0b; padding: .5rem 1rem; margin: 1rem 0; }}
 footer {{ color: #9ca3af; font-size: .8rem; margin: 3rem 0 1rem; }}
 </style></head><body>
@@ -182,7 +192,7 @@ footer {{ color: #9ca3af; font-size: .8rem; margin: 3rem 0 1rem; }}
 {warn_html}
 <div class="kpis">{kpis}</div>
 <h2>Key findings</h2><ul>{''.join(f'<li>{html.escape(h)}</li>' for h in headlines)}</ul>
-<h2>What to do next</h2><ul class="actions">{actions}</ul>
+<h2>What to do next</h2><p class="sub">Diagnoses are hypotheses to test, not proven causes. Benchmarks are your own portfolio averages.</p><ul class="actions">{actions}</ul>
 <h2>Suggested budget shift</h2>{plan_html}
 <h2>Channels</h2>{chart_spend_vs_revenue(channels)}{_table(channels, 'channel')}
 <h2>Campaigns</h2>{chart_roas(campaigns, findings, thresholds.target_roas, thresholds.min_roas)}
@@ -190,9 +200,9 @@ footer {{ color: #9ca3af; font-size: .8rem; margin: 3rem 0 1rem; }}
 {('<h2>Trend</h2>' + trend) if trend else ''}
 <h2>How to read this</h2>
 <ul>
-<li><b>CTR</b> (click-through rate) = clicks ÷ impressions. <b>CPC</b> = spend ÷ clicks. <b>CPA</b> = spend ÷ conversions.</li>
+<li><b>CTR</b> (click-through rate) = clicks ÷ impressions. <b>CPC</b> = spend ÷ clicks. <b>CPM</b> = cost per 1,000 impressions. <b>CPA</b> = spend ÷ conversions.</li>
 <li><b>ROAS</b> (return on ad spend) = revenue ÷ spend. 3.0x means $3 back for every $1 spent.</li>
-<li><b>ROI</b> = (revenue − spend) ÷ spend. Ad spend is the only cost counted here; product costs are not included.</li>
+<li><b>Profit</b> and <b>ROI</b> here count ad spend only: (revenue − ad spend) ÷ ad spend. Product costs and margins are not in the data, so a ROAS above 1.0x does not guarantee real business profit.</li>
 <li>Rules used: break-even ROAS {thresholds.min_roas:.1f}x, target ROAS {thresholds.target_roas:.1f}x,
 low CTR under {thresholds.low_ctr:.1%}, at least ${thresholds.min_spend_to_judge:,.0f} spend before judging a campaign.</li>
 </ul>

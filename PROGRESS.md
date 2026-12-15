@@ -1,5 +1,11 @@
 # Progress
 - 2026-12-14: GitHub access verified for Numair; initial project plan and agent instructions prepared.
-- Next: Habib proposes backend API/schema and implements ingestion/KPIs; Numair implements UI and diagnostic rules on a separate branch.
-- Pending: confirm Habib's repository permissions and agent acknowledgment; integrate, test and document.
-- No application code or test results yet.
+- 2026-12-14: Habib (with Claude) built the Campaign Performance Analyzer: CSV ingestion and validation, KPI calculations, Scale/Keep/Fix/Pause rules, budget reallocation, HTML report, CLI and 20 tests. Numair pushed it to main.
+- 2026-12-15: Aligned the build with PROJECT_PLAN.md (CampaignDoctor):
+  - Added a **Streamlit app** (`app.py`) with CSV upload, sample data and manual entry; configurable targets; Plotly charts; diagnosis tab; budget scenario slider; CSV/HTML export; history tab.
+  - Added **CPM**, an explainable **diagnostic engine** (`campaign_analyzer/diagnostics.py`) for low CTR, high CPC, clicks without conversions, zero conversions, high CPA and ROAS < 1, each with evidence and a suggested experiment, plus **SQLite run history** (`campaign_analyzer/storage.py`).
+  - Clarified that profit/ROI count ad spend only (ROAS is not profit).
+  - Tests: **29 passed** (`python -m pytest -q`), including a Streamlit AppTest run of `app.py`.
+- Module mapping vs. the plan's proposal: `src/analytics.py` → `campaign_analyzer/loader.py` + `metrics.py`; `src/diagnostics.py` → `diagnostics.py`; `src/recommendations.py` → `insights.py`; `src/storage.py` → `storage.py`; `app.py` → `app.py`.
+- Next: both review the code, fill in Contributions in PROCESS.md, rehearse the demo (`streamlit run app.py`).
+- Known limitations: no margin input (true profit), diagnostics are benchmark-based hypotheses, budget scenario assumes constant ROAS.

@@ -171,3 +171,79 @@ def test_cli_bad_input_returns_error(tmp_path, capsys):
 def test_cli_rejects_bad_options(capsys):
     assert main([str(SAMPLE), "--shift", "2"]) == 2
     assert main([str(SAMPLE), "--min-roas", "5", "--target-roas", "2"]) == 2
+
+
+# ---------- CPM, diagnostics, storage, web-app entry point (added for CampaignDoctor plan) ----------
+
+from campaign_analyzer.diagnostics import Benchmarks, diagnose
+from campaign_analyzer.storage import load_runs, save_run
+
+
+def test_cpm():
+    r = add_metrics(make_df([["A", "S", 50, 10000, 100, 5, 200]])).iloc[0]
+    assert r["cpm"] == pytest.approx(5.0)  # $50 / 10,000 impressions * 1000
+
+
+BM = Benchmarks(ctr=0.02, cpc=1.0, conv_rate=0.05, cpa=20.0)
+
+
+def issues(spend, imps, clicks, conv, rev):
+    r = add_metrics(make_df([["X", "S", spend, imps, clicks, conv, rev]])).iloc[0]
+    return {d.issue for d in diagnose(r, BM)}
+
+
+def test_diagnose_healthy_campaign_has_no_issues():
+    # CTR 2%, CPC $1, conv rate 5%, CPA $20, ROAS 4x: exactly on benchmark
+    assert issues(200, 10000, 200, 10, 800) == set()
+
+
+def test_diagnose_clicks_but_no_conversions_points_to_landing_page():
+    # CTR 3% (good) but conversion rate 1% (under half of 5%)
+    found = issues(300, 10000, 300, 3, 600)
+    assert "People click but don't convert" in found
+
+
+def test_diagnose_zero_conversions_and_low_ctr_and_high_cpc():
+    found = issues(500, 50000, 200, 0, 0)  # CTR 0.4%, CPC $2.50, 0 conversions
+    assert {"Low click-through rate", "High cost per click", "No conversions recorded",
+            "Revenue below ad spend"} <= found
+
+
+def test_diagnose_ignores_conversion_rate_with_too_few_clicks():
+    assert "People click but don't convert" not in issues(10, 400, 10, 0, 0)
+
+
+def test_benchmarks_use_median_and_overrides():
+    camps = add_metrics(make_df([
+        ["A", "S", 100, 10000, 100, 5, 300],   # CPC $1
+        ["B", "S", 100, 10000, 50, 5, 300],    # CPC $2
+        ["C", "S", 100, 10000, 10, 5, 300],    # CPC $10 (outlier)
+    ]))
+    bm = Benchmarks.from_campaigns(camps)
+    assert bm.cpc == pytest.approx(2.0)        # median, not skewed by the $10 outlier
+    assert Benchmarks.from_campaigns(camps, cpc=0.5).cpc == pytest.approx(0.5)
+
+
+def test_history_roundtrip(tmp_path):
+    db = tmp_path / "h.db"
+    r = analyze(str(SAMPLE), Thresholds())
+    first = save_run(r, "sample.csv", db)
+    second = save_run(r, "sample.csv", db)
+    runs = load_runs(db)
+    assert [x["id"] for x in runs] == [second, first]   # newest first
+    assert runs[0]["roas"] == pytest.approx(r["totals"]["roas"])
+    assert sum(runs[0]["statuses"].values()) == len(r["findings"])
+    assert load_runs(tmp_path / "missing.db") == []
+
+
+def test_analyze_accepts_dataframe():
+    r = analyze(pd.read_csv(SAMPLE), Thresholds())
+    assert r["totals"]["spend"] == pytest.approx(analyze(str(SAMPLE), Thresholds())["totals"]["spend"])
+    assert "TikTok Test" in r["diagnoses"]
+
+
+def test_web_app_runs_without_errors():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(SAMPLE.parent.parent / "app.py"), default_timeout=60).run()
+    assert not at.exception
+    assert any("ROAS" in m.label for m in at.metric)

@@ -25,11 +25,14 @@ def add_metrics(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     out["ctr"] = safe_divide(out["clicks"], out["impressions"])          # click-through rate
     out["cpc"] = safe_divide(out["spend"], out["clicks"])                # cost per click
+    out["cpm"] = safe_divide(out["spend"] * 1000, out["impressions"])    # cost per 1,000 impressions
     out["conv_rate"] = safe_divide(out["conversions"], out["clicks"])    # conversion rate
     out["cpa"] = safe_divide(out["spend"], out["conversions"])           # cost per acquisition
     out["roas"] = safe_divide(out["revenue"], out["spend"])              # return on ad spend
+    # "profit" here is revenue minus ad spend only (product costs are not in the data),
+    # so ROI is a return on ad spend, not true business profit.
     out["profit"] = out["revenue"] - out["spend"]
-    out["roi"] = safe_divide(out["profit"], out["spend"])                # return on investment
+    out["roi"] = safe_divide(out["profit"], out["spend"])                # return on ad investment
     return out
 
 
