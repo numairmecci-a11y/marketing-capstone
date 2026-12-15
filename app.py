@@ -10,7 +10,7 @@ st.set_page_config(page_title="CampaignDoctor", page_icon="📊", layout="wide")
 st.title("CampaignDoctor")
 st.caption("Marketing intelligence • Diagnose smarter. Market better.")
 st.sidebar.header("Workspace")
-page = st.sidebar.radio("Navigate", ["Dashboard", "Import campaign", "Diagnosis", "Action plan", "Budget scenario"])
+page = st.sidebar.radio("Navigate", ["Dashboard", "Import campaign", "Diagnosis", "Action plan", "Budget scenario", "Export report"])
 st.sidebar.caption("Illustrative targets — adjust to your business goals.")
 targets = {
     "ctr": st.sidebar.number_input("Target CTR (%)", min_value=0.0, value=2.0)/100,
@@ -31,7 +31,7 @@ if page == "Import campaign":
             prepare(raw)
             st.session_state.raw = raw
             st.success("Campaign data loaded.")
-        except (ValueError, UnicodeError, pd.errors.ParserError) as error:
+        except (ValueError, UnicodeError, pd.errors.ParserError, pd.errors.EmptyDataError) as error:
             st.error(str(error))
     edited = st.data_editor(st.session_state.raw, num_rows="dynamic", key="manual_editor")
     if st.button("Apply manual edits"):
@@ -95,3 +95,15 @@ elif page == "Budget scenario":
         st.info("Not enough usable acquisition data for a scenario.")
     else:
         st.metric("Illustrative conversions", f"{budget/row['cpa']:.1f}")
+
+elif page == "Export report":
+    st.header("Export campaign report")
+    st.caption("Download the calculated metrics and an evidence-based action plan. No customer data is sent to external services.")
+    st.download_button("Download campaign metrics (CSV)", data.to_csv(index=False), "campaign_metrics.csv", "text/csv")
+    report = []
+    for _, row in data.iterrows():
+        for item in action_plan(diagnose(row, targets)):
+            report.append({"campaign": row["campaign"], **item})
+    report_df = pd.DataFrame(report, columns=["campaign","metric","severity","reason","value","target","title","action"])
+    st.dataframe(report_df, hide_index=True)
+    st.download_button("Download action plan (CSV)", report_df.to_csv(index=False), "campaign_actions.csv", "text/csv")
