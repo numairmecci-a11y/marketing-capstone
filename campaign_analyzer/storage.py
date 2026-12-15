@@ -45,13 +45,16 @@ def save_run(result: dict, source: str, db_path: str | Path = DEFAULT_DB) -> int
             (datetime.now().isoformat(timespec="seconds"), source, t.get("spend"), t.get("revenue"),
              t.get("roas"), t.get("cpa"), t.get("ctr"), len(result["findings"]), json.dumps(counts)),
         )
-        return int(cur.lastrowid)
+        run_id = int(cur.lastrowid)
+        cur.close()
+        return run_id
 
 
 def load_runs(db_path: str | Path = DEFAULT_DB) -> list[dict]:
     if not Path(db_path).exists():
         return []
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con, con:
         con.row_factory = sqlite3.Row
-        rows = con.execute("SELECT * FROM runs ORDER BY id DESC").fetchall()
+        with closing(con.execute("SELECT * FROM runs ORDER BY id DESC")) as cursor:
+            rows = cursor.fetchall()
     return [dict(r) | {"statuses": json.loads(r["statuses"] or "{}")} for r in rows]
