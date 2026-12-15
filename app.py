@@ -274,6 +274,7 @@ with tab_data:
         "campaign_metrics.csv",
         "text/csv",
         icon=":material/download:",
+        on_click="ignore",
     )
 
     def report():
@@ -285,6 +286,7 @@ with tab_data:
         "campaign_report.html",
         "text/html",
         icon=":material/download:",
+        on_click="ignore",
     )
     st.caption(
         f"The report uses the current budget shift of {shift:.0%}. ROI excludes non-ad costs."
