@@ -46,4 +46,4 @@ After the first version was pushed, we compared it with Numair's PROJECT_PLAN.md
 
 ## 7. Contributions
 - Qazi Habibullah: _fill in_
-- Numair Mecci: _fill in_
+- Numair Mecci: I coordinated the project on GitHub and used Codex to build the Streamlit dashboard around Qazi's Python analyzer. I focused on making campaign decisions easy to compare, from weekly KPI trends and interactive Plotly charts to a filter for campaigns that need attention. I also used automated tests to check all five tabs and fixed a problem where downloading the CSV could interrupt the HTML report download.
