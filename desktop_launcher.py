@@ -10,9 +10,14 @@ import time
 import urllib.request
 
 def server(port):
+    # Frozen installs can be mistaken for a Streamlit development checkout.
+    os.environ["STREAMLIT_GLOBAL_DEVELOPMENT_MODE"] = "false"
+    if sys.stdout is None or sys.stderr is None:
+        log = open(Path.cwd() / "server.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = log
     from streamlit.web import cli
     root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-    sys.argv = ["streamlit", "run", str(root / "app.py"), "--server.address=127.0.0.1", f"--server.port={port}", "--server.headless=true", "--browser.gatherUsageStats=false", "--server.fileWatcherType=none"]
+    sys.argv = ["streamlit", "run", str(root / "app.py"), "--server.address=127.0.0.1", f"--server.port={port}", "--server.headless=true", "--global.developmentMode=false", "--browser.gatherUsageStats=false", "--server.fileWatcherType=none"]
     cli.main()
 
 def main():
