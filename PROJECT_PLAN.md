@@ -15,7 +15,7 @@ CTR=clicks/impressions; CPC=spend/clicks; CPM=1000*spend/impressions; CPA=spend/
 Proposed modules: src/analytics.py (load/validate and KPI calculations), src/diagnostics.py (rules), src/recommendations.py (action plan), src/storage.py (SQLite), app.py (UI), tests/, data/. Habib should propose exact function signatures in the coordination issue before integration.
 ## Responsibilities
 Numair: Streamlit UI, diagnostic rules, recommendations, budget scenarios and business testing.
-Habib (@qhabibullah-ai): CSV validation, KPI calculations, SQLite history and automated backend tests.
+Habib (@qhabibullah): CSV validation, KPI calculations, SQLite history and automated backend tests.
 Both: integration, testing, documentation and presentation; both students contribute and understand the code.
 ## Diagnostic examples
 Low CTR: test creative and messaging; high CPC: examine targeting/auction costs; strong CTR but weak conversion rate: investigate landing page, offer and tracking; high CPA: inspect funnel economics; low ROAS: review spend, revenue attribution and margins. Compare against user targets or clearly labeled sample thresholds; account for sample sizes and missing data.
